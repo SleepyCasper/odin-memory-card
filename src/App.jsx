@@ -1,41 +1,136 @@
-import { useState } from 'react'
+import { useEffect, useState} from 'react'
 import './App.css'
 
 function App() {
+    const [cards, setCards] = useState(null)
+
+    const [picked, setPicked] = useState([])
+    const [maxScore, setMaxScore] = useState(0)
+
+    const [hasStartedFlip, setHasStartedFlip] = useState(false)
+    const [isFinishingFlip, setIsFinishingFlip] = useState(false)
+    const [isInfoOpen, setIsInfoOpen] = useState(false)
+
+    function openInfo() {
+        setIsInfoOpen(true)
+    }
+
+    function closeInfo() {
+        setIsInfoOpen(false)
+    }
+
+    let currentScore = picked.length
+
+    function shuffleCards() {
+        let shuffled = [...cards]
+
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+
+        setCards(shuffled)
+    }
+
+    function handlePick(id) {
+        let pickedCard = cards.find(card => card.id === id)
+
+        if (picked.length < 1) {
+            setPicked(prevPicked => [...prevPicked, pickedCard])
+        } else if (picked.length >= 1) {
+            if (picked.some(card => card.id === id)) {
+                console.log("Chose the same card twice!")
+                setPicked([])
+                
+            } else {
+                setPicked(prevPicked => [...prevPicked, pickedCard])
+            }
+        }
+    }
+
+    function formatCardsData(data) {
+        let cardsData = []
+        data.forEach(item => {
+            cardsData.push({
+                version: item.version,
+                id: item.public_id,
+                name: item.public_id.replace('_', ' ').split(" ").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" "),
+            })
+        })
+
+        return cardsData
+    }
+
+    async function fetchCard() {
+        const response = await fetch("https://res.cloudinary.com/dffzehrx/image/list/card.json");
+        const data = await response.json()
+        setCards(formatCardsData(data.resources))
+    }
+
+    useEffect(() => {
+        fetchCard()
+        
+    }, [])
+
+    useEffect(() => {
+        if (maxScore < currentScore) {
+            setMaxScore(currentScore)
+        }
+    }, [maxScore,currentScore])
+    
+    console.log(picked)
+
     return (
-        <div className='main-container'>
+        <div className='main-container' onClick={closeInfo}>
             <div className="header">
                 <h1>Mo Dao Zu Shi</h1>
+                <div className="wrapper" onClick={(e) => e.stopPropagation()}>
+                    <div className='info' onClick={(e) => {
+                        isInfoOpen ? closeInfo() : openInfo()
+                    }}></div>
+                    <div className={`info-dialog ${isInfoOpen ? '' : 'hidden'}`}>Get points by clicking on an image but don't click on any more than once!</div>
+                </div>
+                
                 <div className="score">
-                    <div className="score-current">Current score: 0</div>
-                    <div className="score-highest">Highest score: 12</div>
+                    <div className="score-current">Current score: {currentScore}</div>
+                    <div className="score-highest">Best score: {maxScore}</div>
                 </div>
             </div>
             
             <div className="cards-container">
-                <Card/>
-                <Card/>
-                <Card/>
-                <Card/>
-                <Card/>
-                <Card/>
-                <Card/>
-                <Card/>
-                <Card/>
-                <Card/>
-                <Card/>
-                <Card/>
+                {cards !== null && cards.map(card => (
+
+                        <Card 
+                            url={`https://res.cloudinary.com/dffzehrx/image/upload/v${card.version}/${card.id}.png`}
+                            name={card.name}
+                            key={card.id}
+                            onClick={() => {
+                                setHasStartedFlip(true)
+                                setTimeout(() => {
+                                    handlePick(card.id);
+                                    shuffleCards()
+                                    setHasStartedFlip(false)
+                                    setIsFinishingFlip(true)
+                                }, 1000)
+                                setTimeout(() => setIsFinishingFlip(false), 2000)
+                            }}
+                            flipStart={hasStartedFlip}
+                            flipEnd={isFinishingFlip}
+                        ></Card>
+                ))}
             </div>
             
         </div>
     )
 }
 
-function Card() {
+function Card({url, name, onClick, flipStart, flipEnd}) {
     return (
-        <div className="card">
-            <div className="img"></div>
-            <h2 className="title">Character</h2>
+        <div className={`card ${flipStart ? 'flip-start' : ''} ${flipEnd ? 'flip-end' : ''}`} onClick={onClick}>
+            <div className="img">
+                <img src={url} alt={name}></img>
+            </div>
+            <h2 className="title">{name}</h2>
         </div>
     )
 }

@@ -91,9 +91,28 @@ summary {
 
 /*////////////////////////////////////////////////////////*/
 
-:root {
-    --system-ui: system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+@font-face {
+    font-family: 'Edu SA Beginner';
+    src: url('./assets/fonts/EduSABeginner-Regular.woff2') format('woff2'),
+        url('./assets/fonts/EduSABeginner-Regular.woff') format('woff');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
 
-    --bg-main: hsl(199, 48%, 89%);
-    --accent: hsl(195, 64%, 31%);
+@font-face {
+    font-family: 'Permanent Marker';
+    src: url('./assets/fonts/PermanentMarker-Regular.woff2') format('woff2'),
+        url('./assets/fonts/PermanentMarker-Regular.woff') format('woff');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
+
+
+:root {
+    --system-ui: 'Edu SA Beginner', system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+
+    --bg-main: hsl(199, 42%, 91%);
+    --accent: #0e556c;
 }
