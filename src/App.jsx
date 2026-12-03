@@ -1,11 +1,14 @@
-import { useEffect, useState} from 'react'
+import { useEffect, useState, useRef} from 'react'
+import { Footer } from './Footer'
 import './App.css'
+
+// ? add win window
 
 function App() {
     const [cards, setCards] = useState(null)
 
     const [picked, setPicked] = useState([])
-    const [maxScore, setMaxScore] = useState(0)
+    const [maxScore, setMaxScore] = useState(localStorage.getItem("maxScore") || 0)
 
     const [hasStartedFlip, setHasStartedFlip] = useState(false)
     const [isFinishingFlip, setIsFinishingFlip] = useState(false)
@@ -39,7 +42,6 @@ function App() {
             setPicked(prevPicked => [...prevPicked, pickedCard])
         } else if (picked.length >= 1) {
             if (picked.some(card => card.id === id)) {
-                console.log("Chose the same card twice!")
                 setPicked([])
                 
             } else {
@@ -67,6 +69,36 @@ function App() {
         setCards(formatCardsData(data.resources))
     }
 
+    // Card animation and click events
+    const isBusy = useRef(false)
+    const CLICK_MS = 400
+
+    function handleCardClick(event, id) {
+        if (isBusy.current) return 
+        isBusy.current = true
+
+        event.currentTarget.animate(
+            [{ scale: 1 }, { scale: 0.92 }, { scale: 0.96 }],
+            { duration: CLICK_MS, easing: 'ease-in' }
+        )
+
+        setTimeout(() => {
+            setHasStartedFlip(true)
+
+            setTimeout(() => {
+                handlePick(id)
+                shuffleCards()
+                setHasStartedFlip(false)
+                setIsFinishingFlip(true)
+            }, 1000)
+
+            setTimeout(() => {
+                setIsFinishingFlip(false)
+                isBusy.current = false
+            }, 2000)
+        }, CLICK_MS)
+    }
+
     useEffect(() => {
         fetchCard()
         
@@ -77,8 +109,8 @@ function App() {
             setMaxScore(currentScore)
         }
     }, [maxScore,currentScore])
-    
-    console.log(picked)
+
+    localStorage.setItem("maxScore", maxScore)
 
     return (
         <div className='main-container' onClick={closeInfo}>
@@ -104,22 +136,13 @@ function App() {
                             url={`https://res.cloudinary.com/dffzehrx/image/upload/v${card.version}/${card.id}.png`}
                             name={card.name}
                             key={card.id}
-                            onClick={() => {
-                                setHasStartedFlip(true)
-                                setTimeout(() => {
-                                    handlePick(card.id);
-                                    shuffleCards()
-                                    setHasStartedFlip(false)
-                                    setIsFinishingFlip(true)
-                                }, 1000)
-                                setTimeout(() => setIsFinishingFlip(false), 2000)
-                            }}
+                            onClick={(event) => handleCardClick(event, card.id)}
                             flipStart={hasStartedFlip}
                             flipEnd={isFinishingFlip}
                         ></Card>
                 ))}
             </div>
-            
+            <Footer></Footer>
         </div>
     )
 }
